@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Enlace-Flash • Desbloquear enlace</title>
+<link rel="icon" href="https://cdn-icons-png.flaticon.com/512/545/545682.png">
+<style>
+  :root{
+    --bg:#071428; --card:#0f1720; --accent:#ffc300; --muted:#9ca3af;
+    --glass: rgba(255,255,255,0.03);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(180deg,#071428 0%,#00111a 100%);
+    color:#e6eef8; font-family:Inter,Arial,Helvetica,sans-serif; padding:24px;
+  }
+  .wrap{width:100%;max-width:980px}
+  .panel{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); border-radius:12px; padding:18px; box-shadow:0 12px 40px rgba(0,0,0,0.6); border:1px solid rgba(255,255,255,0.03);}
+  .cols{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+  .left{flex:1;min-width:320px}
+  .right{width:320px;min-width:260px}
+  h1{margin:0 0 8px;font-size:20px}
+  .muted{color:var(--muted);font-size:14px}
+  .adbox{margin:14px 0;border-radius:10px;padding:12px;min-height:120px;background:var(--glass);display:flex;align-items:center;justify-content:center}
+  .step{background:rgba(255,255,255,0.02);padding:12px;border-radius:8px;margin-bottom:12px}
+  .timer{font-size:48px;font-weight:800;color:var(--accent);margin:8px 0}
+  .btn{display:inline-block;padding:12px 18px;border-radius:10px;border:none;background:var(--accent);color:#02121a;font-weight:800;cursor:pointer}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:inherit}
+  .fake-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .fake{padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.03);cursor:pointer}
+  .adblock{background:#2b0b0b;padding:10px;border-radius:8px;color:#ffdada;margin-bottom:8px;display:none}
+  .badge{background:rgba(255,255,255,0.03);padding:6px 10px;border-radius:999px;font-size:13px}
+  footer{margin-top:14px;color:var(--muted);font-size:13px;text-align:center}
+  #article{background:rgba(255,255,255,0.02);padding:12px;border-radius:8px;margin-top:12px;max-height:220px;overflow:auto}
+  .locked{filter:blur(2px);pointer-events:none;user-select:none}
+  @media(max-width:880px){ .cols{flex-direction:column} .right{width:100%} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="panel">
+    <div class="cols">
+      <div class="left">
+        <h1>🔒 Tu enlace está casi listo</h1>
+        <p class="muted">Sigue los pasos: Ver anuncio • Esperar • Verificar. Esto ayuda a mantener el servicio y monetizar.</p>
+
+        <!-- STEP 1: Anuncio + fake CTA -->
+        <div class="step" id="step1">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="muted">Paso 1 — Mira el anuncio</div>
+              <div class="muted">Interactúa con el anuncio o con los botones</div>
+            </div>
+            <div class="badge" id="status">Cargando anuncio…</div>
+          </div>
+
+          <div id="adbox" class="adbox" aria-live="polite">
+            <!-- Si tienes un banner/iframe de Adsterra pega tu script aquí. -->
+            <div class="muted">Anuncio (si no ves nada, pega el script de banner en el div#adbox)</div>
+          </div>
+
+          <div class="fake-row" id="fakeBtns">
+            <div class="fake" data-action="dl">Descargar</div>
+            <div class="fake" data-action="ver">Ver ahora</div>
+            <div class="fake" data-action="premium">Acceso Premium</div>
+          </div>
+        </div>
+
+        <!-- STEP 2: Conteo -->
+        <div class="step" id="step2" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="muted">Paso 2 — Espera</div>
+              <div class="muted">El temporizador desbloquea la verificación</div>
+            </div>
+            <div class="badge">Tiempo</div>
+          </div>
+          <div class="timer" id="timer">12</div>
+          <div class="muted">Haz scroll en el artículo para completar otro requisito.</div>
+        </div>
+
+        <!-- STEP 3: Verificación -->
+        <div class="step" id="step3" style="display:none">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="muted">Paso 3 — Verificación</div>
+              <div class="muted">Realiza la verificación para obtener el enlace</div>
+            </div>
+            <div class="badge">Final</div>
+          </div>
+
+          <div id="captchaArea" style="margin-top:10px;display:flex;gap:8px;align-items:center">
+            <input id="captchaInput" placeholder="" style="padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit;flex:1" />
+            <button id="verifyBtn" class="btn">Verificar</button>
+          </div>
+
+          <div style="margin-top:12px;display:flex;gap:8px;align-items:center">
+            <button id="getBtn" class="btn" style="display:none">🔓 Obtener enlace</button>
+            <button id="copyBtn" class="btn ghost">📋 Copiar enlace</button>
+          </div>
+
+          <div class="muted" style="margin-top:10px">Enlace final: <span id="finalPreview" style="font-weight:700">—</span></div>
+        </div>
+
+        <div id="adblockWarn" class="adblock">Parece que usas un bloqueador de anuncios. Desactívalo para apoyar el servicio.</div>
+
+      </div>
+
+      <div class="right">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div><strong>Detalles</strong></div>
+          <div class="muted">Protegido</div>
+        </div>
+
+        <div style="background:rgba(255,255,255,0.02);padding:12px;border-radius:8px;margin-bottom:8px">
+          <div class="muted">Destino</div>
+          <div id="destShort" style="word-break:break-all;font-weight:700;margin-top:6px">—</div>
+        </div>
+
+        <div style="background:rgba(255,255,255,0.02);padding:12px;border-radius:8px;">
+          <div class="muted">Estadísticas (local)</div>
+          <div style="margin-top:8px">
+            <div class="muted">Impresiones: <span id="statImpr">0</span></div>
+            <div class="muted">Clicks: <span id="statClk">0</span></div>
+          </div>
+        </div>
+
+        <div id="article" class="locked" style="margin-top:12px">
+          <h3>Artículo necesario para desbloquear</h3>
+          <p>Lee este breve artículo — el contenido es solo para aumentar retención y simular actividad.</p>
+          <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Donec posuere lectus id lorem pretium, vitae efficitur arcu dictum. Integer vitae tortor et mi gravida luctus. Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia curae; Sed non mi sed magna tincidunt dictum.</p>
+          <p>Continúa leyendo para desbloquear.</p>
+          <p>— Enlace-Flash Team</p>
+        </div>
+
+      </div>
+    </div>
+
+    <footer>© Enlace-Flash • Protegido por dominio</footer>
+  </div>
+</div>
+
+<script>
+/* ================= CONFIG - REEMPLAZA SI ES NECESARIO ================= */
+const ALLOWED_HOST = "jhonatanforever9907zjhova-alt.github.io"; // tu host Github (sin https)
+const TIMER1 = 8;    // primer contador automático (si no interactúan)
+const TIMER2 = 12;   // segundo contador (Paso 2 duración)
+const POPUNDER_SRC = "//pl28077552.effectivegatecpm.com/ff/e4/b3/ffe4b342f316ce3a55e944c51c4a9465.js"; // tu popunder (AdSterra)
+const SCROLL_REQUIRED_PX = 200; // cantidad de scroll para desbloquear (artículo)
+const USE_ANTI_BOUNCE = true; // true para mostrar onbeforeunload
+
+/* ================= INIT ================= */
+const params = new URLSearchParams(location.search);
+const destEncoded = params.get("r") || params.get("url") || params.get("dest");
+const dest = destEncoded ? decodeURIComponent(destEncoded) : null;
+
+document.getElementById("destShort").textContent = dest ? (dest.length>90? dest.slice(0,90)+"…": dest) : "(no provisto)";
+document.getElementById("finalPreview").textContent = dest ? dest : "(no provisto)";
+
+/* elements */
+const status = document.getElementById("status");
+const adbox = document.getElementById("adbox");
+const fakeBtns = document.getElementById("fakeBtns");
+const step1 = document.getElementById("step1");
+const step2 = document.getElementById("step2");
+const step3 = document.getElementById("step3");
+const timerEl = document.getElementById("timer");
+const article = document.getElementById("article");
+const adblockWarn = document.getElementById("adblockWarn");
+const captchaInput = document.getElementById("captchaInput");
+const verifyBtn = document.getElementById("verifyBtn");
+const getBtn = document.getElementById("getBtn");
+const copyBtn = document.getElementById("copyBtn");
+const statImpr = document.getElementById("statImpr");
+const statClk = document.getElementById("statClk");
+
+/* Local stats */
+const STATS_KEY = "enlaceflash_stats_" + (location.hostname || "local");
+let stats = JSON.parse(localStorage.getItem(STATS_KEY) || '{"impr":0,"clk":0}');
+statImpr.textContent = stats.impr;
+statClk.textContent = stats.clk;
+
+/* increment impressions */
+function incImpr(){ stats.impr++; localStorage.setItem(STATS_KEY, JSON.stringify(stats)); statImpr.textContent = stats.impr; }
+
+/* ================= Adblock detection ================= */
+function detectAdblock(){
+  const bait = document.createElement('div');
+  bait.className = 'adsbox bait';
+  bait.style.width='1px'; bait.style.height='1px'; bait.style.position='absolute'; bait.style.left='-9999px';
+  document.body.appendChild(bait);
+  const blocked = (getComputedStyle(bait).display === 'none') || bait.offsetParent === null;
+  document.body.removeChild(bait);
+  return blocked;
+}
+
+/* ================= Host protection ================= */
+(function checkHost(){
+  const current = window.location.host;
+  if(!current.includes(ALLOWED_HOST)){
+    status.textContent = "Host no autorizado";
+    adbox.innerHTML = "<div class='muted'>Dominio no autorizado.</div>";
+    throw new Error("Host no autorizado");
+  }
+})();
+
+/* ================= Fake buttons behavior ================= */
+fakeBtns.addEventListener('click', (e)=>{
+  const btn = e.target.closest('.fake');
+  if(!btn) return;
+  btn.style.transform = "translateY(2px)";
+  setTimeout(()=> btn.style.transform = "", 160);
+  // small reward: reduce step2 timer a mejorar UX
+  if(currentTimer > 3) { currentTimer -= 1; timerEl.textContent = currentTimer; }
+  // open a small ad in new tab (soft)
+  try{ window.open("about:blank","_blank"); }catch(e){}
+});
+
+/* ================= Sequence control ================= */
+let currentTimer = TIMER2;
+let countdown = null;
+
+/* Start sequence: step1 visible by default */
+function startSequence(){
+  if(!dest){
+    status.textContent = "Falta parámetro ?r= o ?url=";
+    adbox.innerHTML = "<div class='muted'>No se proporcionó enlace final.</div>";
+    return;
+  }
+
+  incImpr();
+  status.textContent = "Anuncio listo";
+
+  // When user interacts with adbox or fake buttons, go to step2
+  function toStep2(){
+    if(step2.style.display !== "none") return;
+    step1.style.display = "none";
+    step2.style.display = "block";
+    // unlock article blur after small delay
+    setTimeout(()=> article.classList.remove('locked'), 800);
+    status.textContent = "Tiempo en curso";
+    currentTimer = TIMER2;
+    timerEl.textContent = currentTimer;
+    countdown = setInterval(()=>{
+      currentTimer--;
+      timerEl.textContent = currentTimer;
+      if(currentTimer <= 0){
+        clearInterval(countdown);
+        step2.style.display = "none";
+        step3.style.display = "block";
+        captchaInput.placeholder = "Escribe: " + genCaptcha();
+        status.textContent = "Verifica para obtener el enlace";
+      }
+    },1000);
+  }
+
+  // Attach to interactions
+  adbox.addEventListener('click', toStep2, {once:true});
+  fakeBtns.addEventListener('click', toStep2, {once:true});
+
+  // If no interaction in X seconds, auto-start step2
+  setTimeout(()=> {
+    if(step2.style.display === "none"){
+      toStep2();
+    }
+  }, (TIMER1*1000) + 3000);
+}
+
+/* ================= Scroll lock: unlock when scrolled enough ================= */
+let scrolledEnough = false;
+window.addEventListener('scroll', ()=>{
+  if(!scrolledEnough && window.scrollY > SCROLL_REQUIRED_PX){
+    scrolledEnough = true;
+    // small visual feedback
+    article.style.border = "2px solid rgba(255,255,255,0.04)";
+  }
+});
+
+/* ================= CAPTCHA (client-side UX) ================= */
+let currentCaptcha = "";
+function genCaptcha(){
+  const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  let code = "";
+  for(let i=0;i<4;i++) code += letters.charAt(Math.floor(Math.random()*letters.length));
+  currentCaptcha = code;
+  return code;
+}
+verifyBtn.addEventListener('click', ()=>{
+  if(captchaInput.value.trim().toUpperCase() === currentCaptcha){
+    getBtn.style.display = "inline-block";
+    verifyBtn.textContent = "OK";
+    status.textContent = "Verificado";
+  } else {
+    status.textContent = "Código incorrecto";
+    captchaInput.value = "";
+    captchaInput.placeholder = "Escribe: " + genCaptcha();
+  }
+});
+
+/* ================= Copy short link ================= */
+copyBtn.addEventListener('click', ()=>{
+  navigator.clipboard.writeText(location.href).then(()=> {
+    copyBtn.textContent = "Copiado";
+    setTimeout(()=> copyBtn.textContent = "📋 Copiar enlace",1200);
+  }).catch(()=> copyBtn.textContent = "Error");
+});
+
+/* ================= Popunder injection and redirect ================= */
+getBtn.addEventListener('click', ()=>{
+  // stats
+  stats.clk++;
+  localStorage.setItem(STATS_KEY, JSON.stringify(stats));
+  statClk.textContent = stats.clk;
+
+  // inject popunder (only on final click)
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = POPUNDER_SRC;
+  document.body.appendChild(s);
+
+  // small delay for popunder to open then redirect
+  setTimeout(()=> { location.href = dest; }, 450);
+});
+
+/* ================= Anti-bounce: warn before close ================= */
+if(USE_ANTI_BOUNCE){
+  window.addEventListener('beforeunload', function (e) {
+    // only prompt if user hasn't completed verification
+    if(getBtn.style.display !== "inline-block"){
+      e.preventDefault();
+      e.returnValue = "¿Seguro que quieres salir? Aún no has desbloqueado el enlace.";
+      return e.returnValue;
+    }
+  });
+}
+
+/* ================= On load ================= */
+window.addEventListener('load', ()=>{
+  // adblock detection
+  if(detectAdblock()){
+    adblockWarn.style.display = "block";
+    status.textContent = "Adblock detectado";
+  } else {
+    status.textContent = "Anuncio listo";
+  }
+
+  // host check already done, start sequence
+  startSequence();
+});
+</script>
+</body>
+</html>
